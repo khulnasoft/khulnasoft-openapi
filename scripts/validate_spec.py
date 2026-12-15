@@ -145,6 +145,31 @@ def check_examples(spec):
     return warnings
 
 
+def validate_example_placement(spec):
+    """Flag examples placed inside schema objects (e.g. as siblings of $ref)."""
+    issues = []
+    if 'paths' not in spec:
+        return issues
+    for path, path_item in spec['paths'].items():
+        for method, operation in path_item.items():
+            if method not in ['get', 'post', 'put', 'delete', 'patch', 'options', 'head', 'trace']:
+                continue
+            for media_type, media_obj in operation.get('requestBody', {}).get('content', {}).items():
+                schema = media_obj.get('schema')
+                if isinstance(schema, dict) and '$ref' in schema and ('example' in schema or 'examples' in schema):
+                    issues.append(
+                        f"Example misplaced inside schema (sibling of $ref) for {method.upper()} {path} requestBody {media_type}"
+                    )
+            for status, response in operation.get('responses', {}).items():
+                for media_type, media_obj in response.get('content', {}).items():
+                    schema = media_obj.get('schema')
+                    if isinstance(schema, dict) and '$ref' in schema and ('example' in schema or 'examples' in schema):
+                        issues.append(
+                            f"Example misplaced inside schema (sibling of $ref) for {method.upper()} {path} response {status} {media_type}"
+                        )
+    return issues
+
+
 def main():
     """Main validation function."""
     spec_path = Path(__file__).parent.parent / 'openapi.yaml'
@@ -166,6 +191,7 @@ def main():
     all_issues.extend(validate_structure(spec))
     all_issues.extend(validate_paths(spec))
     all_issues.extend(validate_schemas(spec))
+    all_issues.extend(validate_example_placement(spec))
     all_warnings.extend(check_examples(spec))
     
     # Report results

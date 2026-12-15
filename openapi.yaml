@@ -136,9 +136,9 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/CreateCompletionRequest'
-              example:
-                prompt: Once upon a time
-                max_tokens: 5
+            example:
+              prompt: Once upon a time
+              max_tokens: 5
       responses:
         "200":
           description: OK
@@ -230,11 +230,11 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/CreateSearchRequest'
-              example:
-                documents:
-                  - White House
-                  - hospital
-                query: the president
+            example:
+              documents:
+                - White House
+                - hospital
+              query: the president
       responses:
         "200":
           description: OK
@@ -557,11 +557,11 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/CreateAnswerRequest'
-              example:
-                question: What is the capital of Japan?
-                documents:
-                  - Japan is an island country
-                max_tokens: 5
+            example:
+              question: What is the capital of Japan?
+              documents:
+                - Japan is an island country
+              max_tokens: 5
       responses:
         "200":
           description: OK
@@ -668,16 +668,16 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/CreateClassificationRequest'
-              example:
-                query: It is a raining day :(
-                examples:
-                  - - A happy moment
-                      - Positive
-                  - - It is quite boring.
-                      - Negative
-                labels:
-                  - Positive
-                  - Negative
+            example:
+              query: It is a raining day :(
+              examples:
+                - - A happy moment
+                    - Positive
+                - - It is quite boring.
+                    - Negative
+              labels:
+                - Positive
+                - Negative
       responses:
         "200":
           description: OK
@@ -786,8 +786,8 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/CreateFineTuneRequest'
-              example:
-                training_file: file-123
+            example:
+              training_file: file-123
       responses:
         "200":
           description: OK
@@ -1221,8 +1221,8 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/CreateEmbeddingRequest'
-              example:
-                input: The food was delicious and the waiter...
+            example:
+              input: The food was delicious and the waiter...
       responses:
         "200":
           description: OK

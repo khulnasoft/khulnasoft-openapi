@@ -2,7 +2,7 @@ name: Generated files
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, develop]
     types: [opened, synchronize, reopened, edited, ready_for_review]
 
 permissions:
@@ -20,12 +20,24 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           SOURCE_REPOSITORY: ${{ github.server_url }}/${{ github.repository }}.git
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          BASE_REPO: ${{ github.repository }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
         shell: bash
         run: |
           set -euo pipefail
           if [[ ! "$BASE_SHA" =~ ^[0-9a-f]{40}$ || ! "$HEAD_SHA" =~ ^[0-9a-f]{40}$ ]]; then
             echo "::error::Expected complete base and head commit SHAs."
             exit 1
+          fi
+
+          # Allow only the trusted scheduled auto-update PR from this same repository.
+          if [[ "$HEAD_REPO" == "$BASE_REPO" \
+            && "$HEAD_REF" == "auto-update/openapi-spec" \
+            && "$PR_AUTHOR" == "github-actions[bot]" ]]; then
+            echo "Trusted auto-update PR detected; allowing generated spec update."
+            exit 0
           fi
 
           git init --bare --quiet source.git

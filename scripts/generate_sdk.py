@@ -4,6 +4,7 @@ import yaml
 import json
 import shutil
 import subprocess
+import tempfile
 from pathlib import Path
 
 class NoAliasDumper(yaml.Dumper):
@@ -63,7 +64,7 @@ def sanitize_spec_object(obj):
         for item in obj:
             sanitize_spec_object(item)
 
-def generate_sanitized_spec(sanitized_spec_path):
+def generate_sanitized_spec(temp_dir):
     """
     Create sanitized versions of the spec (both YAML and JSON)
     that can be used to generate SDKs.
@@ -80,8 +81,9 @@ def generate_sanitized_spec(sanitized_spec_path):
         spec = yaml.safe_load(input_file)
         sanitize_spec_object(spec)
 
-    sanitized_yaml_path = Path(str(sanitized_spec_path) + ".yaml")
-    sanitized_json_path = Path(str(sanitized_spec_path) + ".json")
+    temp_dir = Path(temp_dir)
+    sanitized_yaml_path = temp_dir / "openapi-sanitized.yaml"
+    sanitized_json_path = temp_dir / "openapi-sanitized.json"
 
     with open(sanitized_yaml_path, "w") as output_file:
         yaml.dump(spec, output_file, Dumper=NoAliasDumper, sort_keys=False)
@@ -146,16 +148,16 @@ if __name__ == "__main__":
         print("Use -o to specify the output directory")
         sys.exit(1)
 
-    sanitized_spec_path = Path(__file__).parent.parent / "openapi-sanitized-tmp"
-    
+    temp_dir = Path(tempfile.mkdtemp(prefix="openapi-sanitized-"))
     try:
-        sanitized_yaml_path, sanitized_json_path = generate_sanitized_spec(sanitized_spec_path)
+        sanitized_yaml_path, sanitized_json_path = generate_sanitized_spec(temp_dir)
         generate_sdk(sanitized_yaml_path, sanitized_json_path, args.sdk, args.output)
-    finally:
-        pass
 
-    # Copy sanitized specs to output directory
-    output_dir = Path(args.output)
-    shutil.copy2(sanitized_yaml_path, output_dir / "openapi.yaml")
-    shutil.copy2(sanitized_json_path, output_dir / "openapi.json")
-    print(f"Copied sanitized spec files to {output_dir}/")
+        # Copy sanitized specs to output directory
+        output_dir = Path(args.output)
+        output_dir.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(sanitized_yaml_path, output_dir / "openapi.yaml")
+        shutil.copy2(sanitized_json_path, output_dir / "openapi.json")
+        print(f"Copied sanitized spec files to {output_dir}/")
+    finally:
+        shutil.rmtree(temp_dir, ignore_errors=True)
